@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة تسيير واقتصاد التعليمية</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- إضافة Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --accent-color: #e74c3c;
+            --light-color: #ecf0f1;
+            --dark-color: #2c3e50;
+            --success-color: #2ecc71;
+            --warning-color: #f39c12;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --transition: all 0.3s ease;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+            min-height: 100vh;
+            direction: rtl;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+        
+        /* صفحة الترحيب */
+        .welcome-page {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a2980 0%, #26d0ce 100%);
+            color: white;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .welcome-page h1 {
+            font-size: 3.5rem;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        .welcome-page p {
+            font-size: 1.3rem;
+            max-width: 800px;
+            margin-bottom: 40px;
+        }
+        
+        .password-section {
+            background-color: rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            width: 100%;
+            max-width: 500px;
+        }
+        
+        .password-section h3 {
+            margin-bottom: 20px;
+            font-size: 1.8rem;
+        }
+        
+        .password-input {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.2rem;
+            text-align: center;
+            margin-bottom: 20px;
+            background-color: rgba(255, 255, 255, 0.9);
+        }
+        
+        .password-btn, .continue-btn {
+            background-color: rgba(255, 255, 255, 0.2);
+            border: 2px solid white;
+            color: white;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: var(--transition);
+            margin-top: 10px;
+        }
+        
+        .password-btn:hover, .continue-btn:hover {
+            background-color: white;
+            color: var(--primary-color);
+        }
+        
+        .error-message {
+            color: #ff6b6b;
+            margin-top: 10px;
+            display: none;
+        }
+        
+        /* صفحة المجلدات */
+        .folders-page {
+            display: none;
+            min-height: 100vh;
+            padding: 30px 0;
+        }
+        
+        .header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 20px 0;
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .logo {
+            font-size: 1.8rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .logo i {
+            color: var(--secondary-color);
+        }
+        
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            color: white;
+        }
+        
+        .page-title {
+            text-align: center;
+            margin: 30px 0;
+            color: var(--primary-color);
+            font-size: 2.5rem;
+        }
+        
+        .folders-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 25px;
+            margin-bottom: 50px;
+        }
+        
+        .folder-card {
+            background-color: white;
+            border-radius: 15px;
+            padding: 25px 20px;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+            cursor: pointer;
+            text-align: center;
+            border-top: 5px solid var(--secondary-color);
+        }
+        
+        .folder-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15);
+        }
+        
+        .folder-icon {
+            font-size: 3rem;
+            color: var(--secondary-color);
+            margin-bottom: 15px;
+        }
+        
+        .folder-name {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+        
+        .folder-count {
+            color: #7f8c8d;
+            font-size: 0.9rem;
+        }
+        
+        /* صفحة المحتوى */
+        .content-page {
+            display: none;
+            min-height: 100vh;
+            padding: 30px 0;
+        }
+        
+        .back-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            transition: var(--transition);
+        }
+        
+        .back-btn:hover {
+            background-color: var(--dark-color);
+        }
+        
+        .content-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .folder-title {
+            font-size: 2rem;
+            color: var(--primary-color);
+        }
+        
+        .upload-options {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .upload-btn {
+            background-color: var(--secondary-color);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 5px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: var(--transition);
+        }
+        
+        .upload-btn:hover {
+            background-color: #2980b9;
+        }
+        
+        .upload-btn.camera {
+            background-color: var(--success-color);
+        }
+        
+        .upload-btn.camera:hover {
+            background-color: #27ae60;
+        }
+        
+        .media-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 25px;
+            margin-top: 30px;
+        }
+        
+        .media-item {
+            background-color: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+            position: relative;
+        }
+        
+        .media-item:hover {
+            transform: translateY(-5px);
+        }
+        
+        .media-preview {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+        }
+        
+        .video-preview {
+            width: 100%;
+            height: 200px;
+            background-color: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 3rem;
+        }
+        
+        .media-info {
+            padding: 15px;
+        }
+        
+        .media-title {
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: var(--primary-color);
+        }
+        
+        .media-number {
+            display: inline-block;
+            background-color: var(--accent-color);
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 30px;
+            margin-left: 10px;
+            font-size: 0.9rem;
+        }
+        
+        .media-date {
+            color: #7f8c8d;
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+        }
+        
+        .media-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .download-btn {
+            background-color: var(--success-color);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex: 1;
+            justify-content: center;
+            transition: var(--transition);
+        }
+        
+        .download-btn:hover {
+            background-color: #27ae60;
+        }
+        
+        .delete-btn {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex: 1;
+            justify-content: center;
+            transition: var(--transition);
+        }
+        
+        .delete-btn:hover {
+            background-color: #c0392b;
+        }
+        
+        /* نماذج الرفع */
+        .upload-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal-content {
+            background-color: white;
+            width: 90%;
+            max-width: 500px;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .modal-title {
+            font-size: 1.5rem;
+            color: var(--primary-color);
+        }
+        
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #7f8c8d;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 1rem;
+        }
+        
+        .submit-btn {
+            background-color: var(--secondary-color);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            width: 100%;
+            transition: var(--transition);
+        }
+        
+        .submit-btn:hover {
+            background-color: #2980b9;
+        }
+        
+        /* نافذة تأكيد الحذف */
+        .confirm-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 1001;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .confirm-content {
+            background-color: white;
+            width: 90%;
+            max-width: 400px;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            text-align: center;
+        }
+        
+        .confirm-icon {
+            font-size: 4rem;
+            color: var(--accent-color);
+            margin-bottom: 20px;
+        }
+        
+        .confirm-text {
+            font-size: 1.2rem;
+            margin-bottom: 25px;
+            color: var(--primary-color);
+        }
+        
+        .confirm-actions {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+        
+        .confirm-btn {
+            padding: 10px 25px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: var(--transition);
+            flex: 1;
+        }
+        
+        .confirm-btn.delete {
+            background-color: var(--accent-color);
+            color: white;
+        }
+        
+        .confirm-btn.delete:hover {
+            background-color: #c0392b;
+        }
+        
+        .confirm-btn.cancel {
+            background-color: #95a5a6;
+            color: white;
+        }
+        
+        .confirm-btn.cancel:hover {
+            background-color: #7f8c8d;
+        }
+        
+        /* تصميم متجاوب */
+        @media (max-width: 768px) {
+            .welcome-page h1 {
+                font-size: 2.5rem;
+            }
+            
+            .page-title {
+                font-size: 2rem;
+            }
+            
+            .folders-container {
+                grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            }
+            
+            .media-container {
+                grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            }
+            
+            .content-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .upload-options {
+                width: 100%;
+                justify-content: center;
+            }
+            
+            .media-actions {
+                flex-direction: column;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .folders-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .media-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .welcome-page h1 {
+                font-size: 2rem;
+            }
+            
+            .password-btn, .continue-btn {
+                padding: 12px 30px;
+                font-size: 1rem;
+            }
+        }
+        
+        /* مؤشر التحميل */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: var(--secondary-color);
+        }
+        
+        .loading i {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* تنبيهات */
+        .alert {
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        
+        .alert.success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .alert.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .alert.info {
+            background-color: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #7f8c8d;
+            grid-column: 1 / -1;
+        }
+        
+        .empty-state i {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            color: #bdc3c7;
+        }
+        
+        /* زر الحذف على الصورة */
+        .delete-overlay {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background-color: rgba(231, 76, 60, 0.9);
+            color: white;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            transition: var(--transition);
+        }
+        
+        .media-item:hover .delete-overlay {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <!-- صفحة الترحيب -->
+    <div class="welcome-page" id="welcomePage">
+        <div class="container">
+            <h1>مرحباً بكم في منصة تسيير واقتصاد</h1>
+            <p>منصة تعليمية شاملة تقدم مواد دراسية متنوعة مع إمكانية مشاركة المحتوى التعليمي بين الطلاب والمعلمين. يمكنك الوصول إلى المواد الدراسية ومشاركة الصور والفيديوهات التعليمية.</p>
+            
+            <div class="password-section" id="passwordSection">
+                <h3>أدخل كلمة المرور للدخول</h3>
+                <input type="password" class="password-input" id="passwordInput" placeholder="أدخل كلمة السر هنا">
+                <div class="error-message" id="errorMessage">كلمة السر غير صحيحة. حاول مرة أخرى.</div>
+                <button class="continue-btn" id="continueBtn">الدخول إلى المنصة</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- صفحة المجلدات -->
+    <div class="folders-page" id="foldersPage">
+        <header class="header">
+            <div class="container header-content">
+                <div class="logo">
+                    <i class="fas fa-graduation-cap"></i>
+                    <span>منصة تسيير واقتصاد</span>
+                </div>
+                <div class="user-info">
+                    <i class="fas fa-user"></i>
+                    <span>مستخدم المنصة</span>
+                </div>
+            </div>
+        </header>
+        
+        <div class="container">
+            <h2 class="page-title">المواد الدراسية</h2>
+            
+            <div class="alert success" id="successAlert">
+                تم رفع الملف بنجاح وسيظهر في قائمة المحتويات.
+            </div>
+            
+            <div class="alert info" id="deleteSuccessAlert">
+                تم حذف الملف بنجاح.
+            </div>
+            
+            <div class="folders-container" id="foldersContainer">
+                <!-- سيتم إضافة المجلدات ديناميكياً -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- صفحة محتوى المجلد -->
+    <div class="content-page" id="contentPage">
+        <div class="container">
+            <button class="back-btn" id="backBtn">
+                <i class="fas fa-arrow-right"></i>
+                العودة إلى المجلدات
+            </button>
+            
+            <div class="content-header">
+                <h2 class="folder-title" id="folderTitle"></h2>
+                <div class="upload-options">
+                    <button class="upload-btn" id="uploadImageBtn">
+                        <i class="fas fa-image"></i>
+                        رفع صورة
+                    </button>
+                    <button class="upload-btn" id="uploadVideoBtn">
+                        <i class="fas fa-video"></i>
+                        رفع فيديو
+                    </button>
+                    <button class="upload-btn camera" id="cameraBtn">
+                        <i class="fas fa-camera"></i>
+                        استخدام الكاميرا
+                    </button>
+                </div>
+            </div>
+            
+            <div class="loading" id="loading">
+                <i class="fas fa-spinner"></i>
+                <p>جاري تحميل المحتوى...</p>
+            </div>
+            
+            <div class="media-container" id="mediaContainer">
+                <!-- سيتم إضافة المحتوى ديناميكياً -->
+            </div>
+            
+            <div class="empty-state" id="emptyState">
+                <i class="fas fa-folder-open"></i>
+                <h3>لا يوجد محتوى حتى الآن</h3>
+                <p>كن أول من يشارك محتوى في هذا المجلد</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- نافذة رفع الصورة -->
+    <div class="upload-modal" id="imageUploadModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">رفع صورة جديدة</h3>
+                <button class="close-modal" id="closeImageModal">&times;</button>
+            </div>
+            <form id="imageUploadForm">
+                <div class="form-group">
+                    <label for="imageTitle">عنوان الصورة</label>
+                    <input type="text" id="imageTitle" class="form-control" placeholder="أدخل عنواناً للصورة" required>
+                </div>
+                <div class="form-group">
+                    <label for="imageFile">اختر ملف الصورة</label>
+                    <input type="file" id="imageFile" class="form-control" accept="image/*" required>
+                </div>
+                <button type="submit" class="submit-btn">رفع الصورة</button>
+            </form>
+        </div>
+    </div>
+    
+    <!-- نافذة رفع الفيديو -->
+    <div class="upload-modal" id="videoUploadModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">رفع فيديو جديد</h3>
+                <button class="close-modal" id="closeVideoModal">&times;</button>
+            </div>
+            <form id="videoUploadForm">
+                <div class="form-group">
+                    <label for="videoTitle">عنوان الفيديو</label>
+                    <input type="text" id="videoTitle" class="form-control" placeholder="أدخل عنواناً للفيديو" required>
+                </div>
+                <div class="form-group">
+                    <label for="videoFile">اختر ملف الفيديو</label>
+                    <input type="file" id="videoFile" class="form-control" accept="video/*" required>
+                </div>
+                <button type="submit" class="submit-btn">رفع الفيديو</button>
+            </form>
+        </div>
+    </div>
+    
+    <!-- نافذة الكاميرا -->
+    <div class="upload-modal" id="cameraModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">التصوير بالكاميرا</h3>
+                <button class="close-modal" id="closeCameraModal">&times;</button>
+            </div>
+            <div class="form-group">
+                <video id="cameraPreview" autoplay playsinline style="width: 100%; border-radius: 5px; background-color: #000;"></video>
+            </div>
+            <div class="form-group">
+                <label for="cameraTitle">عنوان الصورة</label>
+                <input type="text" id="cameraTitle" class="form-control" placeholder="أدخل عنواناً للصورة" required>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button class="submit-btn" id="captureBtn" style="flex: 1;">التقاط صورة</button>
+                <button class="submit-btn" id="cancelCameraBtn" style="flex: 1; background-color: #95a5a6;">إلغاء</button>
+            </div>
+            <canvas id="cameraCanvas" style="display: none;"></canvas>
+        </div>
+    </div>
+    
+    <!-- نافذة تأكيد الحذف -->
+    <div class="confirm-modal" id="confirmDeleteModal">
+        <div class="confirm-content">
+            <div class="confirm-icon">
+                <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <div class="confirm-text" id="confirmDeleteText">
+                هل أنت متأكد من أنك تريد حذف هذا الملف؟ لا يمكن التراجع عن هذا الإجراء.
+            </div>
+            <div class="confirm-actions">
+                <button class="confirm-btn delete" id="confirmDeleteBtn">نعم، احذف الملف</button>
+                <button class="confirm-btn cancel" id="cancelDeleteBtn">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // بيانات المجلدات
+        const folders = [
+            { id: 1, name: "عربية", icon: "fas fa-book", color: "#3498db" },
+            { id: 2, name: "رياضيات", icon: "fas fa-calculator", color: "#e74c3c" },
+            { id: 3, name: "فرنسية", icon: "fas fa-language", color: "#9b59b6" },
+            { id: 4, name: "إنجليزية", icon: "fas fa-globe", color: "#1abc9c" },
+            { id: 5, name: "إسلامية", icon: "fas fa-mosque", color: "#f39c12" },
+            { id: 6, name: "محاسبة", icon: "fas fa-calculator", color: "#2ecc71" },
+            { id: 7, name: "اقتصاد", icon: "fas fa-chart-line", color: "#d35400" },
+            { id: 8, name: "تاريخ", icon: "fas fa-landmark", color: "#34495e" },
+            { id: 9, name: "جغرافيا", icon: "fas fa-globe-africa", color: "#16a085" },
+            { id: 10, name: "قانون", icon: "fas fa-gavel", color: "#8e44ad" }
+        ];
+
+        // تهيئة Firebase (لاحظ أننا أزلنا Authentication)
+        const firebaseConfig = {
+            apiKey: "AIzaSyCQexampleapikey123456789",
+            authDomain: "gestion-45304.firebaseapp.com",
+            projectId: "gestion-45304",
+            storageBucket: "gestion-45304.appspot.com",
+            messagingSenderId: "123456789012",
+            appId: "1:123456789012:web:abcdef1234567890"
+        };
+        
+        try {
+            // تهيئة Firebase بدون Authentication
+            firebase.initializeApp(firebaseConfig);
+        } catch (error) {
+            console.error("Firebase initialization error:", error);
+            alert("حدث خطأ في تهيئة النظام. يرجى التحقق من اتصال الإنترنت.");
+        }
+        
+        const db = firebase.firestore();
+
+        // العناصر الرئيسية في الصفحة
+        const welcomePage = document.getElementById('welcomePage');
+        const foldersPage = document.getElementById('foldersPage');
+        const contentPage = document.getElementById('contentPage');
+        const passwordInput = document.getElementById('passwordInput');
+        const continueBtn = document.getElementById('continueBtn');
+        const errorMessage = document.getElementById('errorMessage');
+        const foldersContainer = document.getElementById('foldersContainer');
+        const backBtn = document.getElementById('backBtn');
+        const folderTitle = document.getElementById('folderTitle');
+        const mediaContainer = document.getElementById('mediaContainer');
+        const emptyState = document.getElementById('emptyState');
+        const loading = document.getElementById('loading');
+        const successAlert = document.getElementById('successAlert');
+        const deleteSuccessAlert = document.getElementById('deleteSuccessAlert');
+        
+        // عناصر الرفع والنماذج
+        const uploadImageBtn = document.getElementById('uploadImageBtn');
+        const uploadVideoBtn = document.getElementById('uploadVideoBtn');
+        const cameraBtn = document.getElementById('cameraBtn');
+        const imageUploadModal = document.getElementById('imageUploadModal');
+        const videoUploadModal = document.getElementById('videoUploadModal');
+        const cameraModal = document.getElementById('cameraModal');
+        const closeImageModal = document.getElementById('closeImageModal');
+        const closeVideoModal = document.getElementById('closeVideoModal');
+        const closeCameraModal = document.getElementById('closeCameraModal');
+        const imageUploadForm = document.getElementById('imageUploadForm');
+        const videoUploadForm = document.getElementById('videoUploadForm');
+        const cameraPreview = document.getElementById('cameraPreview');
+        const cameraCanvas = document.getElementById('cameraCanvas');
+        const captureBtn = document.getElementById('captureBtn');
+        const cancelCameraBtn = document.getElementById('cancelCameraBtn');
+        
+        // عناصر نافذة تأكيد الحذف
+        const confirmDeleteModal = document.getElementById('confirmDeleteModal');
+        const confirmDeleteText = document.getElementById('confirmDeleteText');
+        const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+        const cancelDeleteBtn = document.getElementById('cancelDeleteBtn');
+        
+        // متغيرات النظام
+        let currentFolderId = null;
+        let cameraStream = null;
+        let mediaToDelete = null;
+
+        // تهيئة الصفحة عند التحميل
+        document.addEventListener('DOMContentLoaded', function() {
+            // التحقق من كلمة السر عند النقر على زر التأكيد
+            continueBtn.addEventListener('click', function() {
+                const password = passwordInput.value;
+                
+                if (password === "ghedir38") {
+                    // كلمة السر صحيحة، الانتقال إلى صفحة المجلدات
+                    welcomePage.style.display = 'none';
+                    foldersPage.style.display = 'block';
+                    loadFolders();
+                } else {
+                    // كلمة السر خاطئة
+                    errorMessage.style.display = 'block';
+                    passwordInput.value = '';
+                    passwordInput.focus();
+                }
+            });
+            
+            // السماح بالإدخال عند الضغط على زر Enter
+            passwordInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    continueBtn.click();
+                }
+            });
+            
+            // تحميل وعرض المجلدات
+            function loadFolders() {
+                foldersContainer.innerHTML = '';
+                folders.forEach(folder => {
+                    const folderCard = document.createElement('div');
+                    folderCard.className = 'folder-card';
+                    folderCard.style.borderTopColor = folder.color;
+                    
+                    // تحميل عدد الملفات في المجلد من Firestore
+                    db.collection('media')
+                        .where('folderId', '==', folder.id)
+                        .get()
+                        .then(snapshot => {
+                            const count = snapshot.size;
+                            folderCard.innerHTML = `
+                                <div class="folder-icon">
+                                    <i class="${folder.icon}"></i>
+                                </div>
+                                <div class="folder-name">${folder.name}</div>
+                                <div class="folder-count">${count} ملف</div>
+                            `;
+                        })
+                        .catch(error => {
+                            console.error("Error getting document:", error);
+                            folderCard.innerHTML = `
+                                <div class="folder-icon">
+                                    <i class="${folder.icon}"></i>
+                                </div>
+                                <div class="folder-name">${folder.name}</div>
+                                <div class="folder-count">0 ملف</div>
+                            `;
+                        });
+                    
+                    folderCard.addEventListener('click', () => {
+                        openFolder(folder.id, folder.name);
+                    });
+                    
+                    foldersContainer.appendChild(folderCard);
+                });
+            }
+            
+            // فتح مجلد وعرض محتوياته
+            function openFolder(folderId, folderName) {
+                currentFolderId = folderId;
+                folderTitle.textContent = folderName;
+                
+                foldersPage.style.display = 'none';
+                contentPage.style.display = 'block';
+                
+                loadFolderContent();
+            }
+            
+            // تحميل محتويات المجلد
+            function loadFolderContent() {
+                loading.style.display = 'block';
+                mediaContainer.innerHTML = '';
+                emptyState.style.display = 'none';
+                
+                db.collection('media')
+                    .where('folderId', '==', currentFolderId)
+                    .orderBy('createdAt', 'desc')
+                    .get()
+                    .then(snapshot => {
+                        loading.style.display = 'none';
+                        
+                        if (snapshot.empty) {
+                            emptyState.style.display = 'block';
+                            return;
+                        }
+                        
+                        snapshot.forEach(doc => {
+                            const media = doc.data();
+                            media.id = doc.id;
+                            
+                            const mediaItem = document.createElement('div');
+                            mediaItem.className = 'media-item';
+                            mediaItem.setAttribute('data-id', media.id);
+                            
+                            // إضافة زر الحذف العائم
+                            const deleteOverlay = document.createElement('div');
+                            deleteOverlay.className = 'delete-overlay';
+                            deleteOverlay.innerHTML = '<i class="fas fa-trash"></i>';
+                            deleteOverlay.addEventListener('click', (e) => {
+                                e.stopPropagation();
+                                showDeleteConfirmation(media.id, media.title);
+                            });
+                            
+                            if (media.type === 'image') {
+                                mediaItem.innerHTML = `
+                                    <img src="${media.data}" alt="${media.title}" class="media-preview">
+                                    <div class="media-info">
+                                        <div class="media-title">
+                                            ${media.title}
+                                            <span class="media-number">${media.number}</span>
+                                        </div>
+                                        <div class="media-date">${media.createdAt ? new Date(media.createdAt.seconds * 1000).toLocaleDateString('ar-EG') : 'تاريخ غير معروف'}</div>
+                                        <div class="media-actions">
+                                            <button class="download-btn" data-id="${media.id}">
+                                                <i class="fas fa-download"></i>
+                                                تحميل
+                                            </button>
+                                            <button class="delete-btn" data-id="${media.id}">
+                                                <i class="fas fa-trash"></i>
+                                                حذف
+                                            </button>
+                                        </div>
+                                    </div>
+                                `;
+                            } else if (media.type === 'video') {
+                                mediaItem.innerHTML = `
+                                    <div class="video-preview">
+                                        <i class="fas fa-play-circle"></i>
+                                    </div>
+                                    <div class="media-info">
+                                        <div class="media-title">
+                                            ${media.title}
+                                            <span class="media-number">${media.number}</span>
+                                        </div>
+                                        <div class="media-date">${media.createdAt ? new Date(media.createdAt.seconds * 1000).toLocaleDateString('ar-EG') : 'تاريخ غير معروف'}</div>
+                                        <div class="media-actions">
+                                            <button class="download-btn" data-id="${media.id}">
+                                                <i class="fas fa-download"></i>
+                                                تحميل
+                                            </button>
+                                            <button class="delete-btn" data-id="${media.id}">
+                                                <i class="fas fa-trash"></i>
+                                                حذف
+                                            </button>
+                                        </div>
+                                    </div>
+                                `;
+                            }
+                            
+                            mediaItem.appendChild(deleteOverlay);
+                            mediaContainer.appendChild(mediaItem);
+                            
+                            // إضافة حدث تحميل للملف
+                            const downloadBtn = mediaItem.querySelector('.download-btn');
+                            downloadBtn.addEventListener('click', function(e) {
+                                e.stopPropagation();
+                                const mediaId = this.getAttribute('data-id');
+                                downloadMedia(mediaId);
+                            });
+                            
+                            // إضافة حدث حذف للملف
+                            const deleteBtn = mediaItem.querySelector('.delete-btn');
+                            deleteBtn.addEventListener('click', function(e) {
+                                e.stopPropagation();
+                                const mediaId = this.getAttribute('data-id');
+                                showDeleteConfirmation(mediaId, media.title);
+                            });
+                        });
+                    })
+                    .catch(error => {
+                        loading.style.display = 'none';
+                        console.error("Error getting documents:", error);
+                        emptyState.style.display = 'block';
+                    });
+            }
+            
+            // عرض نافذة تأكيد الحذف
+            function showDeleteConfirmation(mediaId, mediaTitle) {
+                mediaToDelete = mediaId;
+                confirmDeleteText.textContent = `هل أنت متأكد من أنك تريد حذف "${mediaTitle}"؟ لا يمكن التراجع عن هذا الإجراء.`;
+                confirmDeleteModal.style.display = 'flex';
+            }
+            
+            // تأكيد الحذف
+            confirmDeleteBtn.addEventListener('click', function() {
+                if (mediaToDelete) {
+                    deleteMedia(mediaToDelete);
+                    confirmDeleteModal.style.display = 'none';
+                    mediaToDelete = null;
+                }
+            });
+            
+            // إلغاء الحذف
+            cancelDeleteBtn.addEventListener('click', function() {
+                confirmDeleteModal.style.display = 'none';
+                mediaToDelete = null;
+            });
+            
+            // حذف الملف
+            function deleteMedia(mediaId) {
+                db.collection('media').doc(mediaId).delete()
+                    .then(() => {
+                        // إعادة تحميل محتوى المجلد
+                        loadFolderContent();
+                        
+                        // تحديث عدد الملفات في صفحة المجلدات
+                        updateFolderCount(currentFolderId);
+                        
+                        // عرض تنبيه الحذف الناجح
+                        showDeleteAlert();
+                    })
+                    .catch(error => {
+                        console.error("Error removing document:", error);
+                        alert('حدث خطأ أثناء حذف الملف');
+                    });
+            }
+            
+            // العودة إلى صفحة المجلدات
+            backBtn.addEventListener('click', function() {
+                contentPage.style.display = 'none';
+                foldersPage.style.display = 'block';
+                stopCamera();
+            });
+            
+            // فتح نافذة رفع الصورة
+            uploadImageBtn.addEventListener('click', function() {
+                imageUploadModal.style.display = 'flex';
+            });
+            
+            // فتح نافذة رفع الفيديو
+            uploadVideoBtn.addEventListener('click', function() {
+                videoUploadModal.style.display = 'flex';
+            });
+            
+            // فتح نافذة الكاميرا
+            cameraBtn.addEventListener('click', function() {
+                cameraModal.style.display = 'flex';
+                startCamera();
+            });
+            
+            // إغلاق النوافذ
+            closeImageModal.addEventListener('click', function() {
+                imageUploadModal.style.display = 'none';
+                imageUploadForm.reset();
+            });
+            
+            closeVideoModal.addEventListener('click', function() {
+                videoUploadModal.style.display = 'none';
+                videoUploadForm.reset();
+            });
+            
+            closeCameraModal.addEventListener('click', function() {
+                cameraModal.style.display = 'none';
+                stopCamera();
+            });
+            
+            cancelCameraBtn.addEventListener('click', function() {
+                cameraModal.style.display = 'none';
+                stopCamera();
+            });
+            
+            // معالجة رفع الصورة
+            imageUploadForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const title = document.getElementById('imageTitle').value;
+                const fileInput = document.getElementById('imageFile');
+                const file = fileInput.files[0];
+                
+                if (!file) {
+                    alert('يرجى اختيار صورة للرفع');
+                    return;
+                }
+                
+                if (file.size > 5 * 1024 * 1024) { // 5MB limit
+                    alert('حجم الصورة يجب أن يكون أقل من 5 ميجابايت');
+                    return;
+                }
+                
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    addMediaToFolder('image', title, e.target.result);
+                    imageUploadModal.style.display = 'none';
+                    imageUploadForm.reset();
+                };
+                reader.readAsDataURL(file);
+            });
+            
+            // معالجة رفع الفيديو
+            videoUploadForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const title = document.getElementById('videoTitle').value;
+                const fileInput = document.getElementById('videoFile');
+                const file = fileInput.files[0];
+                
+                if (!file) {
+                    alert('يرجى اختيار فيديو للرفع');
+                    return;
+                }
+                
+                if (file.size > 20 * 1024 * 1024) { // 20MB limit
+                    alert('حجم الفيديو يجب أن يكون أقل من 20 ميجابايت');
+                    return;
+                }
+                
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    addMediaToFolder('video', title, e.target.result);
+                    videoUploadModal.style.display = 'none';
+                    videoUploadForm.reset();
+                };
+                reader.readAsDataURL(file);
+            });
+            
+            // التقاط صورة من الكاميرا
+            captureBtn.addEventListener('click', function() {
+                const title = document.getElementById('cameraTitle').value;
+                
+                if (!title.trim()) {
+                    alert('يرجى إدخال عنوان للصورة');
+                    return;
+                }
+                
+                const context = cameraCanvas.getContext('2d');
+                cameraCanvas.width = cameraPreview.videoWidth;
+                cameraCanvas.height = cameraPreview.videoHeight;
+                context.drawImage(cameraPreview, 0, 0, cameraCanvas.width, cameraCanvas.height);
+                
+                const imageData = cameraCanvas.toDataURL('image/png');
+                
+                addMediaToFolder('image', title, imageData);
+                cameraModal.style.display = 'none';
+                stopCamera();
+            });
+            
+            // إضافة محتوى جديد إلى المجلد
+            async function addMediaToFolder(type, title, data) {
+                if (!currentFolderId) {
+                    alert('خطأ في تحديد المجلد');
+                    return;
+                }
+                
+                try {
+                    // الحصول على عدد الملفات الحالي في المجلد لتحديد الرقم التسلسلي
+                    const snapshot = await db.collection('media')
+                        .where('folderId', '==', currentFolderId)
+                        .get();
+                    
+                    const nextNumber = snapshot.size + 1;
+                    
+                    // إنشاء كائن المحتوى الجديد
+                    const newMedia = {
+                        folderId: currentFolderId,
+                        number: nextNumber,
+                        type: type,
+                        title: title,
+                        data: data,
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                    };
+                    
+                    // إضافة المحتوى إلى Firestore
+                    await db.collection('media').add(newMedia);
+                    
+                    // إعادة تحميل محتوى المجلد
+                    loadFolderContent();
+                    
+                    // تحديث عدد الملفات في صفحة المجلدات
+                    updateFolderCount(currentFolderId);
+                    
+                    // عرض تنبيه النجاح
+                    showSuccessAlert();
+                } catch (error) {
+                    console.error("Error adding document:", error);
+                    alert('حدث خطأ أثناء رفع الملف: ' + error.message);
+                }
+            }
+            
+            // تحديث عدد الملفات في صفحة المجلدات
+            function updateFolderCount(folderId) {
+                db.collection('media')
+                    .where('folderId', '==', folderId)
+                    .get()
+                    .then(snapshot => {
+                        const count = snapshot.size;
+                        const folderCards = document.querySelectorAll('.folder-card');
+                        folderCards.forEach(card => {
+                            const folderNameElement = card.querySelector('.folder-name');
+                            if (folderNameElement && folderNameElement.textContent === folders.find(f => f.id === folderId)?.name) {
+                                const countElement = card.querySelector('.folder-count');
+                                countElement.textContent = `${count} ملف`;
+                            }
+                        });
+                    });
+            }
+            
+            // تحميل الملف
+            function downloadMedia(mediaId) {
+                db.collection('media').doc(mediaId).get()
+                    .then(doc => {
+                        if (!doc.exists) {
+                            alert('الملف غير موجود');
+                            return;
+                        }
+                        
+                        const media = doc.data();
+                        
+                        // إنشاء رابط تحميل
+                        const link = document.createElement('a');
+                        link.href = media.data;
+                        link.download = `${media.title.replace(/\s+/g, '_')}_${media.number}.${media.type === 'image' ? 'png' : 'mp4'}`;
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                    })
+                    .catch(error => {
+                        console.error("Error getting document:", error);
+                        alert('حدث خطأ أثناء تحميل الملف');
+                    });
+            }
+            
+            // بدء تشغيل الكاميرا
+            function startCamera() {
+                if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+                        .then(function(stream) {
+                            cameraStream = stream;
+                            cameraPreview.srcObject = stream;
+                        })
+                        .catch(function(error) {
+                            console.error('خطأ في تشغيل الكاميرا:', error);
+                            // حاول استخدام الكاميرا الأمامية إذا فشلت الخلفية
+                            navigator.mediaDevices.getUserMedia({ video: true })
+                                .then(function(stream) {
+                                    cameraStream = stream;
+                                    cameraPreview.srcObject = stream;
+                                })
+                                .catch(function(error2) {
+                                    alert('تعذر الوصول إلى الكاميرا. يرجى التحقق من الأذونات.');
+                                });
+                        });
+                } else {
+                    alert('الكاميرا غير مدعومة في هذا المتصفح');
+                }
+            }
+            
+            // إيقاف تشغيل الكاميرا
+            function stopCamera() {
+                if (cameraStream) {
+                    cameraStream.getTracks().forEach(track => track.stop());
+                    cameraStream = null;
+                    cameraPreview.srcObject = null;
+                }
+            }
+            
+            // عرض تنبيه النجاح
+            function showSuccessAlert() {
+                successAlert.style.display = 'block';
+                setTimeout(() => {
+                    successAlert.style.display = 'none';
+                }, 3000);
+            }
+            
+            // عرض تنبيه الحذف الناجح
+            function showDeleteAlert() {
+                deleteSuccessAlert.style.display = 'block';
+                setTimeout(() => {
+                    deleteSuccessAlert.style.display = 'none';
+                }, 3000);
+            }
+        });
+    </script>
+</body>
+</html>
